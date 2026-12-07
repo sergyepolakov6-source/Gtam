@@ -106,8 +106,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private int positionNewsOrContacts() {
         return newsTabShown ? 0 : 1;
     }
-    /** Settings, or Calls when the user asked for that tab; with News there is no Calls tab. */
+    /** Turan Messenger: the third page is always News (it was Settings/Calls); Settings is reached from the profile page. */
     private static final int POSITION_CALLS_OR_SETTINGS = 2;
+    private static final int POSITION_NEWS = POSITION_CALLS_OR_SETTINGS;
     private static final int POSITION_PROFILE = 3;
 
     private static final int INDEX_CHATS = 0;
@@ -117,16 +118,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_CALLS = 4;
     private static final int INDEX_PROFILE = 5;
 
-    /** The tabs left to right: News before Chats, Contacts after it (only one of the two is shown). */
-    private static final int[] TABS_ORDER = {INDEX_NEWS, INDEX_CHATS, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE};
+    /**
+     * Turan Messenger: the tabs left to right are Chats, Contacts, News, Profile. Settings and Calls tabs are never
+     * shown (they stay created but hidden), so the layout no longer depends on the news_feed app config.
+     */
+    private static final int[] TABS_ORDER = {INDEX_CHATS, INDEX_CONTACTS, INDEX_NEWS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE};
 
     private int indexToPosition(int index) {
         switch (index) {
             case INDEX_CHATS: return positionChats();
-            case INDEX_NEWS:
             case INDEX_CONTACTS: return positionNewsOrContacts();
+            case INDEX_NEWS: return POSITION_NEWS;
             case INDEX_SETTINGS:
-            case INDEX_CALLS: return POSITION_CALLS_OR_SETTINGS;
+            case INDEX_CALLS: return -1; // hidden: no page
             default: return POSITION_PROFILE;
         }
     }
@@ -167,8 +171,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceColor = new GlassSourceColor();
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
-        newsTabShown = getMessagesController().newsFeedAllowed();
-        callsTabShown = getMessagesController().callsTabShown();
+        // Turan Messenger: fixed layout Chats, Contacts, News, Profile; the app config no longer rearranges the pages.
+        newsTabShown = false;
+        callsTabShown = false;
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
             @Override
@@ -877,16 +882,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             args.putBoolean("needFinishFragment", false);
             args.putBoolean("hasMainTabs", true);
             return new ContactsActivity(args);
-        } else if (position == POSITION_CALLS_OR_SETTINGS) {
-            if (callsTabShown) {
-                Bundle args = new Bundle();
-                args.putBoolean("needFinishFragment", false);
-                args.putBoolean("hasMainTabs", true);
-                return new CallLogActivity(args);
-            }
-            Bundle args = new Bundle();
-            args.putBoolean("hasMainTabs", true);
-            return new SettingsActivity(args);
+        } else if (position == POSITION_NEWS) {
+            return new NewsActivity();
         } else if (position == positionChats()) {
             Bundle args = new Bundle();
             args.putBoolean("hasMainTabs", true);
@@ -1081,6 +1078,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     /** News or Contacts, Calls or Settings: the tabs and their pages follow the news_feed app config and the user's Calls tab setting. */
     private void checkOptionalTabs() {
+        if (true) {
+            return; // Turan Messenger: the tab layout is fixed (Chats, Contacts, News, Profile)
+        }
         final boolean news = getMessagesController().newsFeedAllowed();
         final boolean calls = getMessagesController().callsTabShown();
         final boolean newsChanged = news != newsTabShown, callsChanged = calls != callsTabShown;
@@ -1155,10 +1155,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
-            tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown, animated);
+            tabsView.setViewVisible(tabs[INDEX_NEWS], true, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], true, animated);
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], false, animated);
+            tabsView.setViewVisible(tabs[INDEX_CALLS], false, animated);
         }
     }
 
